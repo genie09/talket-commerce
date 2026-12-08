@@ -1,0 +1,19 @@
+{
+  "name": "talket-settlement",
+  "private": true,
+  "packageManager": "pnpm@10.25.0",
+  "scripts": {
+    "build": "turbo build",
+    "test": "turbo test",
+    "db:create": "pnpm --filter @talket-settlement/ledger db:create"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

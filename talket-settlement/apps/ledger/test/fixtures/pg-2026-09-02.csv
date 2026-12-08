@@ -1,0 +1,2 @@
+pg_tx_id,kind,order_id,amount,currency,occurred_at
+refund-1,CANCELED,order-1,3333,KRW,2026-09-02T00:10:00+09:00
