@@ -172,3 +172,51 @@ flowchart LR
 - 이벤트는 주문 상태가 바뀌는 한 곳에서 보낸다. 큐(SQS FIFO)는 주문 id로 순서를 지키고, 이벤트 id로 중복을 막는다. 처리 실패는 DLQ와 알람으로 받는다.
 - 큐 메시지가 유실돼도 매일 대사가 PG 기록과 비교해 잡는다. 대사 없이 큐만 믿으면 안 된다.
 - 세율·발생 시점·음수 처리 같은 값은 열린 질문이 정해진 뒤 정책 값으로 바꾼다.
+
+## 9. 학습자료
+
+### 추천 순서
+
+1. 이 문서의 1~4절로 용어와 원칙을 잡는다.
+2. 아래 "원장 기초" 글로 왜 기록을 추가만 하는지, 잔액을 행의 합으로 두는지 이해한다.
+3. Stripe Connect 문서로 플랫폼이 판매자에게 돈을 나눠 주는 방식을 본다. 톡켓 정산과 가장 비슷한 공개 사례다.
+4. 내부 분석 노트(`commerce-study/분석/정산/`)로 톡켓에 맞춘 결정과 그 이유를 본다.
+5. 코드를 읽는다. `packages/domain`(계산)부터 보고, `apps/ledger/test/scenarios.test.ts`를 따라가면 흐름이 한 번에 보인다.
+
+### 내부 자료
+
+| 자료 | 위치 | 내용 |
+| --- | --- | --- |
+| 정산 분석 | `../commerce-study/분석/정산/README.md` | 이 프로토타입의 뼈대. 규칙·몫·발생·지급 네 기록, 상품군별 발생 시점, 세금 세 공급 분리 |
+| 판매자 세무 유형 | `../commerce-study/분석/정산/seller-type.md` | 파트너 세무 4축, 판매 시점 복사, 지급 차단 조건, 원천징수 |
+| 참고 시스템 비교 | `../commerce-study/분석/정산/ref.md` | Blnk, Formance, Mercur, TigerBeetle 등 정산·원장 오픈소스 비교 |
+| 다른 커머스의 정산 | `../commerce-study/분석/정산/mercur/`, `../commerce-study/분석/정산/spree/`, `../commerce-study/분석/stripe/` | 멀티벤더 마켓플레이스와 Stripe의 정산 구조 분석 노트 |
+| 상품 요구사항 | `../commerce-study/분석/요구사항.md` | 주문 줄, 환불 정책, 세트할인 메모 |
+| 노션 정산 요구사항 | https://app.notion.com/p/1-0ea4594bc0cc828aa31d0169fb2f509e | 정산 건, 수정 마감, 수동정산, 보류, 사후 회수, 화면 |
+
+### 원장 기초 (왜 이렇게 기록하나)
+
+- [Accounting for Developers](https://www.moderntreasury.com/journal/accounting-for-developers-part-i) (Modern Treasury): 개발자용 복식부기 입문. 계정, 분개, 잔액을 코드 관점에서 설명한다. 처음 읽기 좋다.
+- [Books: An immutable double-entry accounting database service](https://developer.squareup.com/blog/books-an-immutable-double-entry-accounting-database-service/) (Square): 고치지 않고 추가만 하는 원장을 실서비스에서 어떻게 운영했는지.
+- [Accounting Patterns](https://martinfowler.com/eaaDev/AccountingNarrative.html) (Martin Fowler): 역분개, 조정 같은 패턴의 이름과 쓰임.
+
+### 플랫폼 정산 사례
+
+- [Stripe Connect](https://docs.stripe.com/connect): 플랫폼이 판매자에게 돈을 나눠 주는 구조. [결제 방식 비교](https://docs.stripe.com/connect/charges)에서 누가 판매 주체인지(직매입·중개와 비슷한 구분)에 따라 돈과 책임이 어떻게 달라지는지 본다.
+- [Adyen for Platforms](https://docs.adyen.com/platforms): 같은 문제를 Adyen이 푸는 방식. 지급 보류, 분할 정산.
+- [Medusa](https://docs.medusajs.com) / [Mercur](https://github.com/mercurjs/mercur): 오픈소스 커머스와 그 위의 멀티벤더 마켓플레이스. 판매자별 주문 분할과 수수료.
+
+### 원장 오픈소스
+
+- [Blnk](https://github.com/blnkfinance/blnk) ([문서](https://docs.blnkfinance.com)): 복식부기 원장, 잔액, 대사. 구조가 가장 비슷해 먼저 볼 만하다.
+- [Formance Ledger](https://github.com/formancehq/ledger): 여러 계정에 걸친 거래를 한 번에 쓰는 원장. 수익 배분을 거래 언어(Numscript)로 표현한다.
+- [TigerBeetle](https://docs.tigerbeetle.com): 금융 거래 전용 데이터베이스. 대량 처리와 잔액 일관성 설계를 참고한다.
+
+### 세무·법 (원문)
+
+- [국세청](https://www.nts.go.kr): 세금계산서, 원천징수, 간이과세 안내.
+- [부가가치세법](https://www.law.go.kr/법령/부가가치세법): 세금계산서·계산서·영수증, 면세 범위.
+- [소득세법](https://www.law.go.kr/법령/소득세법): 사업소득 원천징수(3%), 소액부징수.
+- [전자금융거래법](https://www.law.go.kr/법령/전자금융거래법): 플랫폼이 직접 지급할 수 있는지, PG 지급대행이 필요한지 (열린 질문 20번).
+
+세무·법 판단은 원문만으로 정하지 않는다. 프로토타입의 세율과 문서 규칙은 세무사 확인 전 값이다.
